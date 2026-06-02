@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Bike Loan Calculator</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --primary: #667eea;
+            --secondary: #ff0844;
+            --btn-gradient: linear-gradient(135deg, #ff0844 0%, #ffb199 100%);
+            --text-main: #2d3748;
+            --border-color: #cbd5e0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 40px 20px;
+            box-sizing: border-box;
+        }
+
+        .calculator-container {
+            background: var(--card-bg);
+            padding: 35px;
+            border-radius: 16px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 800px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+            backdrop-filter: blur(10px);
+            animation: fadeInScale 0.5s ease-out;
+        }
+
+        /* Desktop Layout */
+        @media (min-width: 768px) {
+            .calculator-container {
+                grid-template-columns: 1fr 1fr;
+            }
+            .header {
+                grid-column: span 2;
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: -10px;
+        }
+
+        h2 {
+            margin: 0;
+            color: var(--primary);
+            font-size: 28px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            background: -webkit-linear-gradient(#667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .input-group {
+            margin-bottom: 18px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 14px;
+            color: #4a5568;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-wrapper input {
+            width: 100%;
+            padding: 12px 12px 12px 35px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+            background: #fff;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .input-wrapper input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(102, 126, 234, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .input-wrapper .prefix, .input-wrapper .suffix {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #a0aec0;
+            font-weight: bold;
+            transition: color 0.3s ease;
+        }
+
+        .input-wrapper .prefix { left: 12px; }
+        .input-wrapper .suffix { right: 12px; }
+        .suffix-input { padding: 12px 35px 12px 12px !important; }
+
+        .input-wrapper input:focus ~ .prefix,
+        .input-wrapper input:focus ~ .suffix {
+            color: var(--primary);
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: var(--btn-gradient);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 8, 68, 0.3);
+            grid-column: 1 / -1; /* Spans across all columns */
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 8, 68, 0.5);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .error {
+            color: #e53e3e;
+            font-weight: bold;
+            text-align: center;
+            grid-column: 1 / -1;
+            display: none;
+            animation: shake 0.4s ease-in-out;
+        }
+
+        .results-section {
+            display: none;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .results-section.show {
+            display: flex;
+        }
+
+        .result-card {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid var(--primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            opacity: 0;
+            animation: slideInRight 0.5s forwards;
+        }
+
+        .result-card:nth-child(1) { animation-delay: 0.1s; border-left-color: #667eea; }
+        .result-card:nth-child(2) { animation-delay: 0.2s; border-left-color: #764ba2; }
+        .result-card:nth-child(3) { animation-delay: 0.3s; border-left-color: #ff0844; }
+        .result-card:nth-child(4) { animation-delay: 0.4s; border-left-color: #ffb199; }
+
+        .result-card span:first-child {
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .result-card span:last-child {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--text-main);
+        }
+
+        .result-card.highlight {
+            background: var(--primary);
+            color: white;
+            border: none;
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .result-card.highlight span:first-child,
+        .result-card.highlight span:last-child {
+            color: white;
+        }
+
+        .chart-section {
+            display: none;
+            justify-content: center;
+            align-items: center;
+            animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            animation-delay: 0.5s;
+            opacity: 0;
+            padding: 10px;
+        }
+        
+        .chart-section.show {
+            display: flex;
+        }
+
+        /* Animations */
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.95) translateY(20px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            50% { transform: translateX(8px); }
+            75% { transform: translateX(-8px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator-container">
+        <div class="header">
+            <h2>Bike Loan Calculator</h2>
+        </div>
+        
+        <div class="input-section">
+            <div class="input-group">
+                <label for="bikePrice">Total Bike Price</label>
+                <div class="input-wrapper">
+                    <span class="prefix">₹</span>
+                    <input type="number" id="bikePrice" placeholder="e.g., 150000" min="0">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="downPayment">Down Payment</label>
+                <div class="input-wrapper">
+                    <span class="prefix">₹</span>
+                    <input type="number" id="downPayment" placeholder="e.g., 50000" min="0">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="interestRate">Interest Rate (Annual)</label>
+                <div class="input-wrapper">
+                    <input type="number" id="interestRate" class="suffix-input" placeholder="e.g., 10.5" step="0.1" min="0">
+                    <span class="suffix">%</span>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="loanTenure">Loan Tenure</label>
+                <div class="input-wrapper">
+                    <input type="number" id="loanTenure" class="suffix-input" placeholder="e.g., 24" min="1">
+                    <span class="suffix">Mo</span>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="processingFee">Processing Fee</label>
+                <div class="input-wrapper">
+                    <input type="number" id="processingFee" class="suffix-input" placeholder="e.g., 2" step="0.1" min="0" value="0">
+                    <span class="suffix">%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-section" id="chartSection">
+            <canvas id="loanChart"></canvas>
+        </div>
+
+        <button onclick="calculateEMI()">Calculate My Loan</button>
+        <div class="error" id="errorMsg">Please ensure all fields are filled and Down Payment is less than Bike Price.</div>
+
+        <div class="results-section" id="resultsSection" style="grid-column: 1 / -1;">
+            <div class="result-card highlight">
+                <span>Monthly EMI:</span>
+                <span id="monthlyEmi">₹0</span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                <div class="result-card">
+                    <span>Loan Amount:</span>
+                    <span id="displayLoanAmount">₹0</span>
+                </div>
+                <div class="result-card">
+                    <span>Total Interest:</span>
+                    <span id="totalInterest">₹0</span>
+                </div>
+                <div class="result-card">
+                    <span>Processing Fee:</span>
+                    <span id="feeAmount">₹0</span>
+                </div>
+                <div class="result-card">
+                    <span>Total Payable (Loan + Int):</span>
+                    <span id="totalAmount">₹0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let loanChartInstance = null; // Store chart instance to destroy it before re-rendering
+
+        function formatCurrency(number) {
+            return new Intl.NumberFormat('en-IN', {
+                style: 'currency',
+                currency: 'INR',
+                maximumFractionDigits: 0
+            }).format(number);
+        }
+
+        // Ticker animation for numbers
+        function animateValue(elementId, start, end, duration) {
+            const obj = document.getElementById(elementId);
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                const easeOutQuart = 1 - Math.pow(1 - progress, 4);
+                const currentVal = start + easeOutQuart * (end - start);
+                
+                obj.innerText = formatCurrency(currentVal);
+                
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                } else {
+                    obj.innerText = formatCurrency(end);
+                }
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        function calculateEMI() {
+            const bikePrice = parseFloat(document.getElementById('bikePrice').value);
+            const downPayment = parseFloat(document.getElementById('downPayment').value) || 0;
+            const annualRate = parseFloat(document.getElementById('interestRate').value);
+            const months = parseInt(document.getElementById('loanTenure').value);
+            const feePercent = parseFloat(document.getElementById('processingFee').value) || 0;
+            
+            const errorMsg = document.getElementById('errorMsg');
+            const resultsSection = document.getElementById('resultsSection');
+            const chartSection = document.getElementById('chartSection');
+
+            // Validation logic
+            const loanAmount = bikePrice - downPayment;
+            
+            if (isNaN(bikePrice) || isNaN(annualRate) || isNaN(months) || loanAmount <= 0 || annualRate <= 0 || months <= 0) {
+                errorMsg.style.display = 'block';
+                errorMsg.style.animation = 'none';
+                errorMsg.offsetHeight; 
+                errorMsg.style.animation = null; 
+                resultsSection.classList.remove('show');
+                chartSection.classList.remove('show');
+                return;
+            }
+            errorMsg.style.display = 'none';
+
+            // Core Calculations
+            const monthlyRate = annualRate / 12 / 100;
+            const emi = (loanAmount * monthlyRate * Math.pow(1 + monthlyRate, months)) / (Math.pow(1 + monthlyRate, months) - 1);
+            const totalAmountPayable = emi * months;
+            const totalInterest = totalAmountPayable - loanAmount;
+            const processingFeeAmount = loanAmount * (feePercent / 100);
+
+            // Trigger UI visibility
+            resultsSection.classList.remove('show');
+            chartSection.classList.remove('show');
+            void resultsSection.offsetWidth; // Reflow trick to reset CSS animations
+            
+            resultsSection.classList.add('show');
+            chartSection.classList.add('show');
+
+            // Start Ticker Animations
+            animateValue('monthlyEmi', 0, emi, 1200);
+            animateValue('displayLoanAmount', 0, loanAmount, 1200);
+            animateValue('totalInterest', 0, totalInterest, 1200);
+            animateValue('feeAmount', 0, processingFeeAmount, 1200);
+            animateValue('totalAmount', 0, totalAmountPayable, 1200);
+
+            // Render Chart
+            renderChart(loanAmount, totalInterest, processingFeeAmount);
+        }
+
+        function renderChart(principal, interest, fee) {
+            const ctx = document.getElementById('loanChart').getContext('2d');
+            
+            // Destroy existing chart if user clicks calculate multiple times
+            if (loanChartInstance) {
+                loanChartInstance.destroy();
+            }
+
+            // Create colorful Doughnut Chart
+            loanChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Principal Loan', 'Total Interest', 'Processing Fee'],
+                    datasets: [{
+                        data: [principal, interest, fee],
+                        backgroundColor: [
+                            '#667eea', // Primary Blue/Purple
+                            '#ff0844', // Accent Red
+                            '#ffb199'  // Light Peach
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: {
+                                    family: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
+                                    size: 13
+                                },
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(context.parsed);
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    animation: {
+                        animateScale: true,
+                        animateRotate: true,
+                        duration: 1500,
+                        easing: 'easeOutBounce'
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
